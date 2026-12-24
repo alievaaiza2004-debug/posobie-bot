@@ -6,24 +6,61 @@ from telebot import types
 TOKEN = os.environ.get('TOKEN')
 PAYMENT_TOKEN = os.environ.get('PAYMENT_TOKEN')
  
-TITLE = "Пособие по уходу за кошкой"
-DESCRIPTION = "Полное руководство в формате PDF"
-PRICE_RUB = 1000            # <--- Укажите вашу цену в рублях (целое число)
-FILE_NAME = 'posobie.pdf'   # <--- Точное имя вашего файла в папке
+TITLE = "Полное пособие по уходу за домашней кошкой"
+DESCRIPTION = "Большой PDF-гид + чек-лист и видео-бонус. Файл придёт сразу после оплаты."
+PRICE_RUB = 1000              # Цена в рублях
+COVER_NAME = 'cover.jpg'      # Точное имя файла картинки-обложки
+FILE_NAME = 'posobie.pdf'     # Точное имя PDF-файла пособия
 # ----------------------
  
 bot = telebot.TeleBot(TOKEN)
  
+WELCOME_TEXT = """🐾 Хочешь, чтобы твоя кошка была здоровой, ухоженной и счастливой, а ты знал(а), как правильно о ней заботиться? 💗
+ 
+Я подготовила для тебя «Полное пособие по уходу за домашней кошкой» — большой гид, в котором собрала всё самое важное для заботливых хозяев! 🐱
+ 
+Внутри ты узнаешь:
+💕 Как выбрать кошку и подготовить дом к её появлению.
+💕 Как правильно кормить питомца, выбирать корм и какие продукты опасны.
+💕 Как ухаживать за шерстью, стричь когти, чистить уши, глаза и зубы.
+💕 Как защитить кошку от паразитов, какие прививки нужны и на какие симптомы обращать внимание.
+💕 Как понимать поведение и психологию кошки.
+💕 Ответы на частые вопросы и разбор популярных мифов.
+ 
+🎁 Бонусы внутри:
+— Чек-лист полезных товаров для кошки на Wildberries.
+— Видео о том, как правильно стричь когти.
+ 
+Больше не придётся искать информацию по десяткам разных источников — самое важное собрано в одном месте! 💗
+ 
+<b>1 000 ₽</b> вместо <s>2 500 ₽</s>
+ 
+Забирай пособие и заботься о своём пушистом любимце с уверенностью! 🐾
+ 
+Пособие основано на личном опыте автора и не заменяет консультацию ветеринарного врача."""
+ 
 @bot.message_handler(commands=['start'])
 def start(message):
     markup = types.InlineKeyboardMarkup()
-    btn = types.InlineKeyboardButton(f"Оплатить {PRICE_RUB} ₽ 💳", callback_data="buy")
+    btn = types.InlineKeyboardButton("Оплатить ПОСОБИЕ 🐾", callback_data="buy")
     markup.add(btn)
-    bot.send_message(
-        message.chat.id,
-        f"Привет! Нажмите кнопку ниже, чтобы оплатить и сразу получить «{TITLE}»:",
-        reply_markup=markup
-    )
+    
+    if os.path.exists(COVER_NAME):
+        with open(COVER_NAME, "rb") as photo:
+            bot.send_photo(
+                message.chat.id,
+                photo,
+                caption=WELCOME_TEXT,
+                parse_mode="HTML",
+                reply_markup=markup
+            )
+    else:
+        bot.send_message(
+            message.chat.id,
+            WELCOME_TEXT,
+            parse_mode="HTML",
+            reply_markup=markup
+        )
  
 @bot.callback_query_handler(func=lambda call: call.data == "buy")
 def send_invoice(call):
