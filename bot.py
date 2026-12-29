@@ -1,7 +1,7 @@
 import os
 import telebot
 from telebot import types
- 
+
 # --- ВАШИ НАСТРОЙКИ ---
 TOKEN = os.environ.get('TOKEN')
 PAYMENT_TOKEN = os.environ.get('PAYMENT_TOKEN')
