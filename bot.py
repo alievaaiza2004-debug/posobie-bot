@@ -79,19 +79,27 @@ def checkout(pre_checkout_query):
 
 @bot.message_handler(content_types=['successful_payment'])
 def got_payment(message):
+    # 1. Мгновенное подтверждение оплаты
+    bot.send_message(
+        message.chat.id,
+        "✅ Оплата прошла! Загружаю пособие, это займёт 20–30 секунд..."
+    )
+
+    # 2. Отправляем пособие покупателю
     if os.path.exists(FILE_PATH):
         with open(FILE_PATH, "rb") as f:
             bot.send_document(
                 message.chat.id,
                 f,
-                caption="Оплата прошла успешно! Спасибо за покупку, вот ваш файл 🎉"
+                caption="Спасибо за покупку, вот ваш файл 🎉"
             )
     else:
         bot.send_message(
             message.chat.id,
-            "Оплата прошла успешно! Файл временно недоступен — напишите автору, и вам сразу отправят его вручную."
+            "Файл временно недоступен на сервере — напишите автору, и вам сразу отправят его вручную."
         )
 
+    # 3. Отправляем уведомление о покупке админу
     user = message.from_user
     username = f"@{user.username}" if user.username else "без username"
     amount = message.successful_payment.total_amount / 100
