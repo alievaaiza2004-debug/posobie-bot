@@ -96,13 +96,6 @@ def send_docs(message):
             with open(doc_path, "rb") as doc:
                 bot.send_document(message.chat.id, doc)
  
-@bot.message_handler(commands=['users'])
-def count_users(message):
-    if message.from_user.id != ADMIN_ID:
-        return
-    users = get_users()
-    bot.send_message(ADMIN_ID, f"👥 В базе на рассылку (ещё не оплатили): <b>{len(users)} чел.</b>", parse_mode="HTML")
- 
 @bot.message_handler(commands=['send'])
 def broadcast(message):
     if message.from_user.id != ADMIN_ID:
@@ -112,8 +105,7 @@ def broadcast(message):
     if not text:
         bot.send_message(
             ADMIN_ID,
-            "Напишите текст после команды, например:\n`/send Напоминаем, цена 1500 ₽ действует до 10 января!`",
-            parse_mode="Markdown"
+            "Напишите текст после команды, например:\n/send Напоминаем, цена 1500 ₽ действует до 10 января!"
         )
         return
  
@@ -124,7 +116,7 @@ def broadcast(message):
  
     for uid in users:
         try:
-            bot.send_message(int(uid), text, parse_mode="HTML", reply_markup=markup)
+            bot.send_message(int(uid), text, reply_markup=markup)
             sent += 1
             time.sleep(0.05)
         except Exception:
@@ -157,7 +149,6 @@ def checkout(pre_checkout_query):
  
 @bot.message_handler(content_types=['successful_payment'])
 def got_payment(message):
-    # Исключаем купившего из базы рассылки по неоплатившим
     remove_user(message.from_user.id)
  
     bot.send_message(
@@ -193,4 +184,4 @@ def got_payment(message):
     except Exception as e:
         print(f"Ошибка отправки уведомления админу: {e}")
  
-bot.infinity_polling()
+bot.infinity_polling(timeout=20, long_polling_timeout=10)
