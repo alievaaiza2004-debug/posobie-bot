@@ -12,9 +12,14 @@ PRICE_RUB = 1500
 COVER_NAME = 'cover.jpg'
 FILE_NAME = 'posobie.pdf'
 
+# Имена файлов с документами (загрузите их в папку с ботом на GitHub)
+DOCS_FILES = ['oferta.pdf', 'politika.pdf', 'soglasie.pdf']
+BUYERS_FILE = 'buyers.txt'
+
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 COVER_PATH = os.path.join(BASE_DIR, COVER_NAME)
 FILE_PATH = os.path.join(BASE_DIR, FILE_NAME)
+BUYERS_PATH = os.path.join(BASE_DIR, BUYERS_FILE)
 
 bot = telebot.TeleBot(TOKEN)
 
@@ -34,7 +39,18 @@ WELCOME_TEXT = """🐾 Хочешь знать, как правильно заб
 
 <b>1 500 ₽</b> вместо <s>3 000 ₽</s>
 
-Забирай пособие и заботься о своем любимце с уверенностью! 💗"""
+Забирай пособие и заботься о своем любимце с уверенностью! 💗
+
+<i>Нажимая кнопку оплаты, вы принимаете условия Договора оферты и даёте Согласие на обработку персональных данных (/docs).</i>"""
+
+def save_buyer(user_id):
+    existing = set()
+    if os.path.exists(BUYERS_PATH):
+        with open(BUYERS_PATH, "r", encoding="utf-8") as f:
+            existing = {line.strip() for line in f if line.strip()}
+    if str(user_id) not in existing:
+        with open(BUYERS_PATH, "a", encoding="utf-8") as f:
+            f.write(f"{user_id}\n")
 
 @bot.message_handler(commands=['start'])
 def start(message):
@@ -58,6 +74,17 @@ def start(message):
             parse_mode="HTML",
             reply_markup=markup
         )
+
+@bot.message_handler(commands=['docs'])
+def send_docs(message):
+    bot.send_message(message.chat.id, "📄 Отправляю правовые документы для ознакомления:")
+    for doc_name in DOCS_FILES:
+        doc_path = os.path.join(BASE_DIR, doc_name)
+        if os.path.exists(doc_path):
+            with open(doc_path, "rb") as doc:
+                bot.send_document(message.chat.id, doc)
+        else:
+            print(f"Файл документа не найден: {doc_path}")
 
 @bot.callback_query_handler(func=lambda call: call.data == "buy")
 def send_invoice(call):
@@ -85,7 +112,10 @@ def got_payment(message):
         "✅ Оплата прошла! Загружаю пособие, это займёт 20–30 секунд..."
     )
 
-    # 2. Отправляем пособие покупателю
+    # 2. Сохраняем ID покупателя для рассылок
+    save_buyer(message.from_user.id)
+
+    # 3. Отправляем пособие покупателю
     if os.path.exists(FILE_PATH):
         with open(FILE_PATH, "rb") as f:
             bot.send_document(
@@ -99,7 +129,7 @@ def got_payment(message):
             "Файл временно недоступен на сервере — напишите автору, и вам сразу отправят его вручную."
         )
 
-    # 3. Отправляем уведомление о покупке админу
+    # 4. Отправляем уведомление о покупке админу
     user = message.from_user
     username = f"@{user.username}" if user.username else "без username"
     amount = message.successful_payment.total_amount / 100
