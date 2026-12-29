@@ -1,4 +1,5 @@
 import os
+import time
 import telebot
 from telebot import types
 
@@ -12,14 +13,13 @@ PRICE_RUB = 1500
 COVER_NAME = 'cover.jpg'
 FILE_NAME = 'posobie.pdf'
 
-# Имена файлов с документами (загрузите их в папку с ботом на GitHub)
 DOCS_FILES = ['oferta.pdf', 'politika.pdf', 'soglasie.pdf']
-BUYERS_FILE = 'buyers.txt'
+USERS_FILE = 'users.txt'
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 COVER_PATH = os.path.join(BASE_DIR, COVER_NAME)
 FILE_PATH = os.path.join(BASE_DIR, FILE_NAME)
-BUYERS_PATH = os.path.join(BASE_DIR, BUYERS_FILE)
+USERS_PATH = os.path.join(BASE_DIR, USERS_FILE)
 
 bot = telebot.TeleBot(TOKEN)
 
@@ -43,17 +43,29 @@ WELCOME_TEXT = """🐾 Хочешь знать, как правильно заб
 
 <i>Нажимая кнопку оплаты, вы принимаете условия Договора оферты и даёте Согласие на обработку персональных данных (/docs).</i>"""
 
-def save_buyer(user_id):
-    existing = set()
-    if os.path.exists(BUYERS_PATH):
-        with open(BUYERS_PATH, "r", encoding="utf-8") as f:
-            existing = {line.strip() for line in f if line.strip()}
-    if str(user_id) not in existing:
-        with open(BUYERS_PATH, "a", encoding="utf-8") as f:
+def get_users():
+    if not os.path.exists(USERS_PATH):
+        return set()
+    with open(USERS_PATH, "r", encoding="utf-8") as f:
+        return {line.strip() for line in f if line.strip()}
+
+def save_user(user_id):
+    users = get_users()
+    if str(user_id) not in users:
+        with open(USERS_PATH, "a", encoding="utf-8") as f:
             f.write(f"{user_id}\n")
+
+def remove_user(user_id):
+    users = get_users()
+    if str(user_id) in users:
+        users.remove(str(user_id))
+        with open(USERS_PATH, "w", encoding="utf-8") as f:
+            for uid in users:
+                f.write(f"{uid}\n")
 
 @bot.message_handler(commands=['start'])
 def start(message):
+    save_user(message.from_user.id)
     markup = types.InlineKeyboardMarkup()
     btn = types.InlineKeyboardButton("Оплатить ПОСОБИЕ 🐾", callback_data="buy")
     markup.add(btn)
@@ -83,8 +95,40 @@ def send_docs(message):
         if os.path.exists(doc_path):
             with open(doc_path, "rb") as doc:
                 bot.send_document(message.chat.id, doc)
-        else:
-            print(f"Файл документа не найден: {doc_path}")
+
+@bot.message_handler(commands=['send'])
+def broadcast(message):
+    if message.from_user.id != ADMIN_ID:
+        return
+
+    text = message.text.replace('/send', '', 1).strip()
+    if not text:
+        bot.send_message(
+            ADMIN_ID,
+            "Напишите текст после команды, например:\n`/send Напоминаем, цена 1500 ₽ действует до 10 января!`",
+            parse_mode="Markdown"
+        )
+        return
+
+    users = get_users()
+    sent, blocked = 0, 0
+    markup = types.InlineKeyboardMarkup()
+    markup.add(types.InlineKeyboardButton("Оплатить ПОСОБИЕ 🐾", callback_data="buy"))
+
+    for uid in users:
+        try:
+            bot.send_message(int(uid), text, parse_mode="HTML", reply_markup=markup)
+            sent += 1
+            time.sleep(0.05)
+        except Exception:
+            blocked += 1
+
+    bot.send_message(ADMIN_ID, f"📢 Рассылка завершена!\n✅ Доставлено: {sent}\n🚫 Заблокировали бота: {blocked}")
+
+@bot.message_handler(func=lambda m: m.text and m.text.strip().lower() in ['стоп', 'stop', 'отписаться'])
+def unsubscribe(message):
+    remove_user(message.from_user.id)
+    bot.send_message(message.chat.id, "Вы успешно отписались от рассылки. Если захотите вернуться, просто нажмите /start.")
 
 @bot.callback_query_handler(func=lambda call: call.data == "buy")
 def send_invoice(call):
@@ -106,16 +150,11 @@ def checkout(pre_checkout_query):
 
 @bot.message_handler(content_types=['successful_payment'])
 def got_payment(message):
-    # 1. Мгновенное подтверждение оплаты
     bot.send_message(
         message.chat.id,
         "✅ Оплата прошла! Загружаю пособие, это займёт 20–30 секунд..."
     )
 
-    # 2. Сохраняем ID покупателя для рассылок
-    save_buyer(message.from_user.id)
-
-    # 3. Отправляем пособие покупателю
     if os.path.exists(FILE_PATH):
         with open(FILE_PATH, "rb") as f:
             bot.send_document(
@@ -129,7 +168,6 @@ def got_payment(message):
             "Файл временно недоступен на сервере — напишите автору, и вам сразу отправят его вручную."
         )
 
-    # 4. Отправляем уведомление о покупке админу
     user = message.from_user
     username = f"@{user.username}" if user.username else "без username"
     amount = message.successful_payment.total_amount / 100
