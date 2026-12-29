@@ -1,18 +1,16 @@
 import os
 import telebot
 from telebot import types
-
-# --- ВАШИ НАСТРОЙКИ ---
+ 
 TOKEN = os.environ.get('TOKEN')
 PAYMENT_TOKEN = os.environ.get('PAYMENT_TOKEN')
-ADMIN_ID = 5382222253         # Ваш Telegram ID для уведомлений о продажах
+ADMIN_ID = 5382222253
  
 TITLE = "Полное пособие по уходу за кошкой"
 DESCRIPTION = "Большой PDF-гид + чек-лист и видео-бонус. Файл придёт сразу после оплаты."
-PRICE_RUB = 1500              # Цена в рублях
-COVER_NAME = 'cover.jpg'      # Имя картинки на GitHub
-FILE_NAME = 'posobie.pdf'     # Имя PDF-файла на GitHub
-# ----------------------
+PRICE_RUB = 1500
+COVER_NAME = 'cover.jpg'
+FILE_NAME = 'posobie.pdf'
  
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 COVER_PATH = os.path.join(BASE_DIR, COVER_NAME)
@@ -43,7 +41,7 @@ def start(message):
     markup = types.InlineKeyboardMarkup()
     btn = types.InlineKeyboardButton("Оплатить ПОСОБИЕ 🐾", callback_data="buy")
     markup.add(btn)
-    
+ 
     if os.path.exists(COVER_PATH):
         with open(COVER_PATH, "rb") as photo:
             bot.send_photo(
@@ -81,19 +79,17 @@ def checkout(pre_checkout_query):
  
 @bot.message_handler(content_types=['successful_payment'])
 def got_payment(message):
-    # 1. Отправляем пособие покупателю
     with open(FILE_PATH, "rb") as f:
         bot.send_document(
             message.chat.id,
             f,
             caption="Оплата прошла успешно! Спасибо за покупку, вот ваш файл 🎉"
         )
-    
-    # 2. Отправляем уведомление о покупке
+ 
     user = message.from_user
     username = f"@{user.username}" if user.username else "без username"
     amount = message.successful_payment.total_amount / 100
-    
+ 
     admin_text = (
         f"💰 <b>Новая покупка пособия!</b>\n\n"
         f"👤 Покупатель: {user.first_name} ({username})\n"
