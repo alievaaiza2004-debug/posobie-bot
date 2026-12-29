@@ -5,11 +5,10 @@ from telebot import types
 # --- ВАШИ НАСТРОЙКИ ---
 TOKEN = os.environ.get('TOKEN')
 PAYMENT_TOKEN = os.environ.get('PAYMENT_TOKEN')
-ADMIN_ID = os.environ.get('ADMIN_ID')  # Опционально: ваш Telegram ID для уведомлений
 
 TITLE = "Полное пособие по уходу за кошкой"
 DESCRIPTION = "Большой PDF-гид + чек-лист и видео-бонус. Файл придёт сразу после оплаты."
-PRICE_RUB = 1500              # Исправлено: убран пробел
+PRICE_RUB = 1500              # Цена в рублях (без пробела)
 COVER_NAME = 'cover.jpg'      # Имя картинки на GitHub
 FILE_NAME = 'posobie.pdf'     # Имя PDF-файла на GitHub
 # ----------------------
@@ -34,7 +33,7 @@ WELCOME_TEXT = """🐾 Хочешь знать, как правильно заб
  
 Всё самое нужное — в одном пособии, чтобы твой пушистик был здоров и счастлив! 🐱
  
-<b>1 500 ₽</b> вместо <s>3 000 ₽</s>
+<b>1500 ₽</b> вместо <s>3000 ₽</s>
  
 Забирай пособие и заботься о своем любимце с уверенностью! 💗"""
 
@@ -81,24 +80,7 @@ def checkout(pre_checkout_query):
 
 @bot.message_handler(content_types=['successful_payment'])
 def got_payment(message):
-    if os.path.exists(FILE_PATH):
-        with open(FILE_PATH, "rb") as f:
-            bot.send_document(
-                message.chat.id,
-                f,
-                caption="Оплата прошла успешно! Спасибо за покупку, вот ваш файл 🎉"
-            )
-    else:
-        bot.send_message(
-            message.chat.id,
-            "Оплата прошла успешно! Но файл временно недоступен — напишите автору, и вам отправят его вручную."
-        )
-        
-    if ADMIN_ID:
-        user = message.from_user
-        bot.send_message(
-            ADMIN_ID,
-            f"💰 Новая оплата {PRICE_RUB} ₽ от @{user.username or user.first_name} (ID: {user.id})"
-        )
+    with open(FILE_PATH, "rb") as f:
+        bot.send_document(message.chat.id, f, caption="Оплата прошла успешно! Спасибо за покупку, вот ваш файл 🎉")
 
 bot.infinity_polling()
