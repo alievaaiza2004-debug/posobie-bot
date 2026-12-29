@@ -9,7 +9,7 @@ ADMIN_ID = 5382222253         # Ваш Telegram ID для уведомлен
  
 TITLE = "Полное пособие по уходу за кошкой"
 DESCRIPTION = "Большой PDF-гид + чек-лист и видео-бонус. Файл придёт сразу после оплаты."
-PRICE_RUB = 1000              # Цена в рублях
+PRICE_RUB = 1500              # Цена в рублях
 COVER_NAME = 'cover.jpg'      # Имя картинки на GitHub
 FILE_NAME = 'posobie.pdf'     # Имя PDF-файла на GitHub
 # ----------------------
@@ -34,7 +34,7 @@ WELCOME_TEXT = """🐾 Хочешь знать, как правильно заб
  
 Всё самое нужное — в одном пособии, чтобы твой пушистик был здоров и счастлив! 🐱
  
-<b>1 000 ₽</b> вместо <s>2 500 ₽</s>
+<b>1 500 ₽</b> вместо <s>3 000 ₽</s>
  
 Забирай пособие и заботься о своем любимце с уверенностью! 💗"""
  
@@ -89,7 +89,7 @@ def got_payment(message):
             caption="Оплата прошла успешно! Спасибо за покупку, вот ваш файл 🎉"
         )
     
-    # 2. Отправляем уведомление вам для формирования чека в «Мой налог»
+    # 2. Отправляем уведомление о покупке
     user = message.from_user
     username = f"@{user.username}" if user.username else "без username"
     amount = message.successful_payment.total_amount / 100
@@ -98,8 +98,7 @@ def got_payment(message):
         f"💰 <b>Новая покупка пособия!</b>\n\n"
         f"👤 Покупатель: {user.first_name} ({username})\n"
         f"🆔 ID покупателя: <code>{user.id}</code>\n"
-        f"💵 Сумма: <b>{amount:.0f} ₽</b>\n\n"
-        f"Не забудьте пробить чек в приложении «Мой налог» 🧾"
+        f"💵 Сумма: <b>{amount:.0f} ₽</b>"
     )
     try:
         bot.send_message(ADMIN_ID, admin_text, parse_mode="HTML")
